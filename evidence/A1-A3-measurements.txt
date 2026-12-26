@@ -110,3 +110,4 @@ filesystem or layer security scan.
   but cleanup took longer in the optimized version.
 - Incremental rebuild times varied between services.
 - The original redirect container could not start directly because of CRLF line endings in start.sh. Its stop time was measured only after converting the line endings to LF inside a disposable test container.
+NOTE: the redirect stop results and the secret check above are superseded by A1-secrets-and-stop.txt.

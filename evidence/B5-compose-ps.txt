@@ -1,0 +1,16 @@
+﻿docker compose ps after the clean start (down -v, up -d --build), copied from C1-network-isolation.txt
+PS> docker compose ps
+NAME                            IMAGE                       COMMAND                  SERVICE            CREATED          STATUS                    PORTS
+snip-s0735-analytics-1          snip-analytics:dev          "python -m uvicorn aΓÇª"   analytics          14 minutes ago   Up 13 minutes (healthy)   8000/tcp
+snip-s0735-analytics-db-1       postgres:16-alpine          "docker-entrypoint.sΓÇª"   analytics-db       14 minutes ago   Up 14 minutes (healthy)   5432/tcp
+snip-s0735-analytics-worker-1   snip-analytics-worker:dev   "python -m app.main"     analytics-worker   14 minutes ago   Up 13 minutes (healthy)   
+snip-s0735-gateway-1            snip-gateway:dev            "/docker-entrypoint.ΓÇª"   gateway            14 minutes ago   Up 13 minutes (healthy)   0.0.0.0:20735->8080/tcp, [::]:20735->8080/tcp
+snip-s0735-links-1              snip-links:dev              "python -m uvicorn aΓÇª"   links              14 minutes ago   Up 13 minutes (healthy)   8000/tcp
+snip-s0735-links-db-1           postgres:16-alpine          "docker-entrypoint.sΓÇª"   links-db           14 minutes ago   Up 14 minutes (healthy)   5432/tcp
+snip-s0735-redirect-1           snip-redirect:dev           "python -m uvicorn aΓÇª"   redirect           14 minutes ago   Up 13 minutes (healthy)   8000/tcp
+snip-s0735-redirect-2           snip-redirect:dev           "python -m uvicorn aΓÇª"   redirect           14 minutes ago   Up 13 minutes (healthy)   8000/tcp
+snip-s0735-redirect-3           snip-redirect:dev           "python -m uvicorn aΓÇª"   redirect           14 minutes ago   Up 13 minutes (healthy)   8000/tcp
+snip-s0735-redirect-4           snip-redirect:dev           "python -m uvicorn aΓÇª"   redirect           14 minutes ago   Up 13 minutes (healthy)   8000/tcp
+snip-s0735-redis-1              redis:7.4-alpine            "docker-entrypoint.sΓÇª"   redis              14 minutes ago   Up 14 minutes (healthy)   6379/tcp
+snip-s0735-web-1                snip-web:dev                "/docker-entrypoint.ΓÇª"   web                14 minutes ago   Up 14 minutes (healthy)   8080/tcp
+

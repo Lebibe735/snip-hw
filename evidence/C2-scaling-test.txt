@@ -1,79 +1,98 @@
+﻿EXPECTATION: all 4 redirect replicas answer. After scaling to 6 without restarting the gateway, the 2 new replicas also answer, because nginx re-resolves the name 'redirect' every 10 s.
 
-PART C2 – REDIRECT SCALING TEST
-Date: 20 December 2026
+PS> python tools/loadgen.py --url http://localhost:20735 --seconds 30
+10 workers for 30 s against http://localhost:20735/r/<code> (5 codes)
 
-Scaling command:
-docker compose up -d --scale redirect=6
+requests: 4065  (136/s)   p50 63 ms   p95 152 ms
+status codes: {302: 4065}
+served by:
+  redirect/654217578ad0                    1049
+  redirect/f98bc8307d13                    1029
+  redirect/e6b255a3c94a                    1007
+  redirect/d405d5c1b2bb                    980
 
-Test results:
-- Initial replicas: 4
-- Scaled replicas: 6
-- Gateway DNS discovery: 6 redirect IP addresses
-- HTTP requests sent: 12
-- Successful HTTP responses: 12 (302 Found)
+PS> docker compose up -d --no-recreate --scale redirect=6
+ Container snip-s0735-redis-1 Running 
+ Container snip-s0735-links-db-1 Running 
+ Container snip-s0735-gateway-1 Running 
+ Container snip-s0735-links-1 Running 
+ Container snip-s0735-analytics-1 Running 
+ Container snip-s0735-redirect-1 Running 
+ Container snip-s0735-redirect-2 Running 
+ Container snip-s0735-redirect-3 Running 
+ Container snip-s0735-redirect-4 Running 
+ Container snip-s0735-analytics-db-1 Running 
+ Container snip-s0735-analytics-worker-1 Running 
+ Container snip-s0735-web-1 Running 
+ Container snip-s0735-redirect-6 Creating 
+ Container snip-s0735-redirect-5 Creating 
+ Container snip-s0735-redirect-6 Created 
+ Container snip-s0735-redirect-5 Created 
+ Container snip-s0735-analytics-db-1 Waiting 
+ Container snip-s0735-redis-1 Waiting 
+ Container snip-s0735-links-db-1 Waiting 
+ Container snip-s0735-analytics-db-1 Waiting 
+ Container snip-s0735-redis-1 Waiting 
+ Container snip-s0735-analytics-db-1 Healthy 
+ Container snip-s0735-redis-1 Healthy 
+ Container snip-s0735-links-db-1 Healthy 
+ Container snip-s0735-redis-1 Waiting 
+ Container snip-s0735-links-1 Waiting 
+ Container snip-s0735-redis-1 Healthy 
+ Container snip-s0735-analytics-db-1 Healthy 
+ Container snip-s0735-redis-1 Healthy 
+ Container snip-s0735-links-1 Healthy 
+ Container snip-s0735-redirect-5 Starting 
+ Container snip-s0735-redirect-5 Started 
+ Container snip-s0735-redirect-6 Starting 
+ Container snip-s0735-redirect-6 Started 
+ Container snip-s0735-web-1 Waiting 
+ Container snip-s0735-links-1 Waiting 
+ Container snip-s0735-redirect-5 Waiting 
+ Container snip-s0735-redirect-6 Waiting 
+ Container snip-s0735-redirect-4 Waiting 
+ Container snip-s0735-redirect-3 Waiting 
+ Container snip-s0735-redirect-1 Waiting 
+ Container snip-s0735-redirect-2 Waiting 
+ Container snip-s0735-analytics-1 Waiting 
+ Container snip-s0735-web-1 Healthy 
+ Container snip-s0735-links-1 Healthy 
+ Container snip-s0735-analytics-1 Healthy 
+ Container snip-s0735-redirect-5 Healthy 
+ Container snip-s0735-redirect-6 Healthy 
+ Container snip-s0735-redirect-4 Healthy 
+ Container snip-s0735-redirect-3 Healthy 
+ Container snip-s0735-redirect-1 Healthy 
+ Container snip-s0735-redirect-2 Healthy 
 
-Result: PASS
+PS> docker compose ps redirect gateway --format "table {{.Name}}\t{{.Status}}"
+NAME                    STATUS
+snip-s0735-gateway-1    Up 17 minutes (healthy)
+snip-s0735-redirect-1   Up 17 minutes (healthy)
+snip-s0735-redirect-2   Up 17 minutes (healthy)
+snip-s0735-redirect-3   Up 17 minutes (healthy)
+snip-s0735-redirect-4   Up 17 minutes (healthy)
+snip-s0735-redirect-5   Up 54 seconds (healthy)
+snip-s0735-redirect-6   Up 52 seconds (healthy)
 
-After testing:
-The redirect service was restored to its configured
-default of 4 replicas.
+PS> python tools/loadgen.py --url http://localhost:20735 --seconds 30
+10 workers for 30 s against http://localhost:20735/r/<code> (5 codes)
 
-Conclusion:
-The redirect service supports horizontal scaling.
-The gateway discovers replicas dynamically through
-Docker DNS instead of relying on fixed IP addresses.
+requests: 1400  (47/s)   p50 173 ms   p95 517 ms
+status codes: {302: 1400}
+served by:
+  redirect/f98bc8307d13                    246
+  redirect/7932b9abd72f                    242
+  redirect/e6b255a3c94a                    237
+  redirect/654217578ad0                    231
+  redirect/660d400840f2                    223
+  redirect/d405d5c1b2bb                    221
 
-C2 - Load test before scaling
-Command:
-python tools/loadgen.py --url http://localhost:20735 --seconds 30
+PS> Select-String "resolver|redirect" services/gateway/templates/default.conf.template | Out-String
 
-Initial replicas: 4
-Duration: 30 seconds
-Workers: 10
-Total requests: 17802
-Successful responses: 17802 (HTTP 302)
-Throughput: 593 requests/second
-p50: 13 ms
-p95: 33 ms
+services\gateway\templates\default.conf.template:9:    resolver ${DNS_RESOLVER} valid=10s ipv6=off;
+services\gateway\templates\default.conf.template:12:    set $redirect  http://${REDIRECT_UPSTREAM};
+services\gateway\templates\default.conf.template:23:    location /r/        { proxy_pass $redirect; }
 
-All four redirect replicas served requests.
-Status: PASS
 
-AFTER SCALING: 6 REDIRECT REPLICAS
 
-Command:
-python tools/loadgen.py --url http://localhost:20735 --seconds 30
-
-Duration: 30 seconds
-Workers: 10
-Requests: 16,739
-Requests per second: 558
-P50 latency: 15 ms
-P95 latency: 38 ms
-Status codes: 16,739 x HTTP 302
-
-Served by:
-redirect/2e434716f38a: 2853
-redirect/8b9e3861911f: 2817
-redirect/fa6e697ddeb5: 2784
-redirect/3d227bce5b93: 2775
-redirect/22878d01dcdc: 2758
-redirect/186cb2a98c65: 2752
-
-Result: PASS - all 6 redirect replicas served requests.
-
-Gateway DNS configuration verification:
-
-resolver 127.0.0.11 valid=10s ipv6=off;
-set $redirect http://redirect:8000;
-proxy_pass $redirect;
-
-Nginx configuration test:
-syntax is ok
-test is successful
-
-Gateway remained running during scaling.
-All 6 redirect replicas received HTTP requests through the gateway.
-
-Note: getent hosts redirect returned one IP in this check.
-The 30-second load test confirmed that all six replicas served requests.

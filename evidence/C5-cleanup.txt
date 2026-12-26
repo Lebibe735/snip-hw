@@ -1,0 +1,65 @@
+﻿EXPECTATION: an expired link answers 410; cleanup deletes it; afterwards it answers 404.
+Test link: aeiAHX
+
+PS> docker compose exec -T links-db psql -U links_user -d links -c "UPDATE links SET expires_at = now() - interval '1 day' WHERE code = '$code' RETURNING code, expires_at"
+  code  |          expires_at           
+--------+-------------------------------
+ aeiAHX | 2026-12-25 19:34:33.847852+00
+(1 row)
+
+UPDATE 1
+
+PS> curl.exe -s -i "http://localhost:20735/r/$code"
+HTTP/1.1 410 Gone
+Server: nginx/1.27.5
+Date: Sat, 26 Dec 2026 19:35:39 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 215
+Connection: keep-alive
+x-served-by: redirect/e6b255a3c94a
+
+<!doctype html><title>Link expired</title><body style='font-family:sans-serif;max-width:40rem;margin:4rem auto'><h1>Link expired</h1><p>The link <code>aeiAHX</code> has expired.</p><p><a href='/'>Snip</a></p></body>
+
+PS> docker compose run --rm cleanup
+ Container snip-s0735-analytics-1 Running 
+ Container snip-s0735-links-1 Running 
+ Container snip-s0735-analytics-db-1 Running 
+ Container snip-s0735-redis-1 Running 
+ Container snip-s0735-links-db-1 Running 
+ Container snip-s0735-analytics-db-1 Waiting 
+ Container snip-s0735-redis-1 Waiting 
+ Container snip-s0735-links-db-1 Waiting 
+ Container snip-s0735-redis-1 Healthy 
+ Container snip-s0735-links-db-1 Healthy 
+ Container snip-s0735-analytics-db-1 Healthy 
+ Container snip-s0735-links-1 Waiting 
+ Container snip-s0735-analytics-1 Waiting 
+ Container snip-s0735-analytics-1 Healthy 
+ Container snip-s0735-links-1 Healthy 
+ Container snip-s0735-cleanup-run-17a9aa065124 Creating 
+ Container snip-s0735-cleanup-run-17a9aa065124 Created 
+2026-12-26 19:35:46,015 cleanup INFO expired links deleted: 1; raw clicks older than 28 days deleted: 0
+
+PS> curl.exe -s -i "http://localhost:20735/r/$code"
+HTTP/1.1 410 Gone
+Server: nginx/1.27.5
+Date: Sat, 26 Dec 2026 19:35:47 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 215
+Connection: keep-alive
+x-served-by: redirect/e6b255a3c94a
+
+<!doctype html><title>Link expired</title><body style='font-family:sans-serif;max-width:40rem;margin:4rem auto'><h1>Link expired</h1><p>The link <code>aeiAHX</code> has expired.</p><p><a href='/'>Snip</a></p></body>
+
+NOTE: the second 410 came from the redirect cache (CACHE_TTL = 60 s). Waiting for it to expire.
+
+PS> curl.exe -s -i "http://localhost:20735/r/$code"
+HTTP/1.1 404 Not Found
+Server: nginx/1.27.5
+Date: Sat, 26 Dec 2026 19:40:12 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 221
+Connection: keep-alive
+x-served-by: redirect/d405d5c1b2bb
+
+<!doctype html><title>Link not found</title><body style='font-family:sans-serif;max-width:40rem;margin:4rem auto'><h1>Link not found</h1><p>There is no short link <code>aeiAHX</code>.</p><p><a href='/'>Snip</a></p></body>

@@ -1,0 +1,134 @@
+﻿EXPECTATION: with AOF on, the backlog survives a Redis restart. With AOF and RDB off, the unprocessed clicks are lost.
+
+=== TEST 1: AOF ON ===
+
+PS> docker compose stop analytics-worker
+ Container snip-s0735-analytics-worker-1 Stopping 
+ Container snip-s0735-analytics-worker-1 Stopped 
+
+PS> python tools/loadgen.py --url http://localhost:20735 --seconds 15
+10 workers for 15 s against http://localhost:20735/r/<code> (5 codes)
+
+requests: 3205  (214/s)   p50 40 ms   p95 90 ms
+status codes: {302: 3205}
+served by:
+  redirect/d405d5c1b2bb                    840
+  redirect/654217578ad0                    808
+  redirect/e6b255a3c94a                    782
+  redirect/f98bc8307d13                    775
+
+PS> Invoke-RestMethod $u | ConvertTo-Json -Compress
+{"service":"analytics","host":"027e4da3f0df","version":"1.0.0","clicks_stored":7555,"database":"ok","redis":"ok","stream_length":10760,"backlog":3205,"workers":1}
+
+PS> docker compose restart redis
+ Container snip-s0735-redis-1 Restarting 
+ Container snip-s0735-redis-1 Started 
+
+PS> Invoke-RestMethod $u | ConvertTo-Json -Compress
+{"service":"analytics","host":"027e4da3f0df","version":"1.0.0","clicks_stored":7555,"database":"ok","redis":"ok","stream_length":10760,"backlog":3205,"workers":1}
+
+PS> docker compose start analytics-worker
+ Container snip-s0735-redis-1 Waiting 
+ Container snip-s0735-analytics-db-1 Waiting 
+ Container snip-s0735-analytics-db-1 Healthy 
+ Container snip-s0735-redis-1 Healthy 
+ Container snip-s0735-analytics-worker-1 Starting 
+ Container snip-s0735-analytics-worker-1 Started 
+
+PS> Invoke-RestMethod $u | ConvertTo-Json -Compress
+{"service":"analytics","host":"027e4da3f0df","version":"1.0.0","clicks_stored":10760,"database":"ok","redis":"ok","stream_length":10760,"backlog":0,"workers":1}
+
+=== TEST 2: PERSISTENCE OFF ===
+
+PS> docker compose -f compose.yaml -f evidence/redis-no-persistence.yaml up -d redis
+ Container snip-s0735-redis-1 Recreate 
+ Container snip-s0735-redis-1 Recreated 
+ Container snip-s0735-redis-1 Starting 
+ Container snip-s0735-redis-1 Started 
+
+PS> docker compose stop analytics-worker
+ Container snip-s0735-analytics-worker-1 Stopping 
+ Container snip-s0735-analytics-worker-1 Stopped 
+
+PS> python tools/loadgen.py --url http://localhost:20735 --seconds 15
+10 workers for 15 s against http://localhost:20735/r/<code> (5 codes)
+
+requests: 3232  (215/s)   p50 40 ms   p95 93 ms
+status codes: {302: 3232}
+served by:
+  redirect/e6b255a3c94a                    840
+  redirect/d405d5c1b2bb                    827
+  redirect/f98bc8307d13                    805
+  redirect/654217578ad0                    760
+
+PS> Invoke-RestMethod $u | ConvertTo-Json -Compress
+{"service":"analytics","host":"027e4da3f0df","version":"1.0.0","clicks_stored":10760,"database":"ok","redis":"ok","stream_length":3232,"backlog":3232,"workers":1}
+
+PS> docker compose restart redis
+ Container snip-s0735-redis-1 Restarting 
+ Container snip-s0735-redis-1 Started 
+
+PS> Invoke-RestMethod $u | ConvertTo-Json -Compress
+{"service":"analytics","host":"027e4da3f0df","version":"1.0.0","clicks_stored":10760,"database":"ok","redis":"ok","stream_length":0,"backlog":0,"workers":0}
+
+PS> docker compose start analytics-worker
+ Container snip-s0735-analytics-db-1 Waiting 
+ Container snip-s0735-redis-1 Waiting 
+ Container snip-s0735-redis-1 Healthy 
+ Container snip-s0735-analytics-db-1 Healthy 
+ Container snip-s0735-analytics-worker-1 Starting 
+ Container snip-s0735-analytics-worker-1 Started 
+
+PS> Invoke-RestMethod $u | ConvertTo-Json -Compress
+{"service":"analytics","host":"027e4da3f0df","version":"1.0.0","clicks_stored":10760,"database":"ok","redis":"ok","stream_length":0,"backlog":0,"workers":1}
+
+=== RESTORE AOF ===
+
+PS> docker compose up -d
+ Container snip-s0735-links-db-1 Running 
+ Container snip-s0735-analytics-worker-1 Running 
+ Container snip-s0735-gateway-1 Running 
+ Container snip-s0735-analytics-1 Running 
+ Container snip-s0735-web-1 Running 
+ Container snip-s0735-analytics-db-1 Running 
+ Container snip-s0735-links-1 Running 
+ Container snip-s0735-redirect-1 Running 
+ Container snip-s0735-redirect-2 Running 
+ Container snip-s0735-redirect-3 Running 
+ Container snip-s0735-redirect-4 Running 
+ Container snip-s0735-redis-1 Recreate 
+ Container snip-s0735-redis-1 Recreated 
+ Container snip-s0735-redis-1 Starting 
+ Container snip-s0735-links-db-1 Waiting 
+ Container snip-s0735-links-db-1 Healthy 
+ Container snip-s0735-redis-1 Started 
+ Container snip-s0735-redis-1 Waiting 
+ Container snip-s0735-analytics-db-1 Waiting 
+ Container snip-s0735-links-1 Waiting 
+ Container snip-s0735-redis-1 Waiting 
+ Container snip-s0735-analytics-db-1 Waiting 
+ Container snip-s0735-redis-1 Waiting 
+ Container snip-s0735-links-1 Healthy 
+ Container snip-s0735-analytics-db-1 Healthy 
+ Container snip-s0735-analytics-db-1 Healthy 
+ Container snip-s0735-redis-1 Healthy 
+ Container snip-s0735-redis-1 Healthy 
+ Container snip-s0735-redis-1 Healthy 
+ Container snip-s0735-redirect-4 Waiting 
+ Container snip-s0735-redirect-3 Waiting 
+ Container snip-s0735-redirect-1 Waiting 
+ Container snip-s0735-redirect-2 Waiting 
+ Container snip-s0735-analytics-1 Waiting 
+ Container snip-s0735-web-1 Waiting 
+ Container snip-s0735-links-1 Waiting 
+ Container snip-s0735-links-1 Healthy 
+ Container snip-s0735-analytics-1 Healthy 
+ Container snip-s0735-web-1 Healthy 
+ Container snip-s0735-redirect-4 Healthy 
+ Container snip-s0735-redirect-3 Healthy 
+ Container snip-s0735-redirect-1 Healthy 
+ Container snip-s0735-redirect-2 Healthy 
+
+PS> docker compose exec -T redis redis-cli config get appendonly
+appendonly
+yes

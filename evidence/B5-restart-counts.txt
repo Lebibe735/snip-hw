@@ -1,0 +1,12 @@
+﻿/snip-s0735-analytics-1 restarts=0
+/snip-s0735-analytics-db-1 restarts=0
+/snip-s0735-analytics-worker-1 restarts=0
+/snip-s0735-gateway-1 restarts=0
+/snip-s0735-links-1 restarts=0
+/snip-s0735-links-db-1 restarts=0
+/snip-s0735-redirect-1 restarts=0
+/snip-s0735-redirect-2 restarts=0
+/snip-s0735-redirect-3 restarts=0
+/snip-s0735-redirect-4 restarts=0
+/snip-s0735-redis-1 restarts=0
+/snip-s0735-web-1 restarts=0

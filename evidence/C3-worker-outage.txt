@@ -1,0 +1,32 @@
+﻿EXPECTATION: with the worker stopped, redirects still answer 302 and clicks wait in the Redis stream (backlog grows). After the worker starts, backlog returns to 0 and no click is lost.
+
+PS> docker compose stop analytics-worker
+ Container snip-s0735-analytics-worker-1 Stopping 
+ Container snip-s0735-analytics-worker-1 Stopped 
+
+PS> Invoke-RestMethod $u | ConvertTo-Json -Compress
+{"service":"analytics","host":"027e4da3f0df","version":"1.0.0","clicks_stored":5465,"database":"ok","redis":"ok","stream_length":5465,"backlog":0,"workers":1}
+
+PS> python tools/loadgen.py --url http://localhost:20735 --seconds 15
+10 workers for 15 s against http://localhost:20735/r/<code> (5 codes)
+
+requests: 2090  (139/s)   p50 55 ms   p95 180 ms
+status codes: {302: 2090}
+served by:
+  redirect/654217578ad0                    533
+  redirect/e6b255a3c94a                    529
+  redirect/f98bc8307d13                    516
+  redirect/d405d5c1b2bb                    512
+
+PS> Invoke-RestMethod $u | ConvertTo-Json -Compress
+{"service":"analytics","host":"027e4da3f0df","version":"1.0.0","clicks_stored":5465,"database":"ok","redis":"ok","stream_length":7555,"backlog":2090,"workers":1}
+
+PS> $t = Get-Date; docker compose start analytics-worker; do { Start-Sleep 1; $i = Invoke-RestMethod $u } while ($i.backlog -gt 0); "Backlog 0 after $([math]::Round(((Get-Date) - $t).TotalSeconds, 1)) s"; $i | ConvertTo-Json -Compress
+ Container snip-s0735-redis-1 Waiting 
+ Container snip-s0735-analytics-db-1 Waiting 
+ Container snip-s0735-redis-1 Healthy 
+ Container snip-s0735-analytics-db-1 Healthy 
+ Container snip-s0735-analytics-worker-1 Starting 
+ Container snip-s0735-analytics-worker-1 Started 
+Backlog 0 after 9.9 s
+{"service":"analytics","host":"027e4da3f0df","version":"1.0.0","clicks_stored":7555,"database":"ok","redis":"ok","stream_length":7555,"backlog":0,"workers":1}
