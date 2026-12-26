@@ -184,6 +184,13 @@ This creates two local password files:
 
 These files are required by Docker Compose and must not be committed to Git.
 
+On Linux or macOS, use these commands instead of steps 2 and 3:
+
+```bash
+cp .env.example .env
+python3 -c "import secrets; [open(f'secrets/{n}_db_password.txt','w').write(secrets.token_urlsafe(32)) for n in ('links','analytics')]"
+```
+
 ### 4. Build and start the application
 
 ```powershell
